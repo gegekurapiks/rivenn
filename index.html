@@ -1,0 +1,2011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RIVEN — THE RED ROOM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,400;1,600&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blood: #8B0000;
+      --crimson: #DC143C;
+      --burgundy: #450000;
+      --black: #080808;
+      --charcoal: #171717;
+      --white: #F5F5F5;
+      --grey: #858585;
+      --font-display: 'Syne', sans-serif;
+      --font-editorial: 'Cormorant Garamond', serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--black);
+      color: var(--white);
+      font-family: var(--font-mono);
+      overflow-x: hidden;
+    }
+
+    body {
+      background-color: var(--black);
+      color: var(--white);
+      overflow-x: hidden;
+      line-height: 1.6;
+      cursor: none;
+    }
+
+    @media (hover: none) and (pointer: coarse) {
+      body { cursor: auto; }
+      #custom-cursor, #cursor-ring { display: none !important; }
+    }
+
+    /* Custom Red Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: var(--black); border-left: 1px solid var(--burgundy); }
+    ::-webkit-scrollbar-thumb { background: var(--blood); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--crimson); }
+
+    /* Custom Cursor */
+    #custom-cursor {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      background: var(--crimson);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 10000;
+      transform: translate(-50%, -50%);
+      transition: transform 0.08s ease;
+    }
+
+    #cursor-ring {
+      position: fixed;
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--crimson);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: width 0.2s ease, height 0.2s ease, background 0.2s ease;
+    }
+
+    body.cursor-hover #cursor-ring {
+      width: 52px;
+      height: 52px;
+      background: rgba(220, 20, 60, 0.14);
+      border-color: var(--white);
+    }
+
+    /* Film Grain & Analog Noise Overlay */
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9000;
+      opacity: 0.065;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+    }
+
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 8999;
+      background: repeating-linear-gradient(
+        to bottom,
+        transparent 0px,
+        transparent 3px,
+        rgba(139, 0, 0, 0.04) 4px
+      );
+    }
+
+    /* Loading Screen */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: var(--black);
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      transition: opacity 0.7s ease, visibility 0.7s ease;
+    }
+
+    #loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    .loader-title {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      letter-spacing: 0.25em;
+      color: var(--crimson);
+    }
+
+    .loader-bar-wrap {
+      width: 240px;
+      height: 2px;
+      background: var(--charcoal);
+      overflow: hidden;
+    }
+
+    .loader-bar {
+      width: 0%;
+      height: 100%;
+      background: var(--crimson);
+      animation: loadProgress 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes loadProgress {
+      to { width: 100%; }
+    }
+
+    /* Navigation */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 5000;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 5vw;
+      background: rgba(8, 8, 8, 0.86);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--burgundy);
+    }
+
+    .nav-brand {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.1rem;
+      letter-spacing: 0.15em;
+      color: var(--white);
+      text-decoration: none;
+    }
+
+    .nav-brand span { color: var(--crimson); }
+
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      list-style: none;
+      align-items: center;
+    }
+
+    .nav-links a {
+      color: var(--grey);
+      text-decoration: none;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover, .nav-links a.active {
+      color: var(--crimson);
+    }
+
+    .nav-clock {
+      font-size: 0.75rem;
+      color: var(--crimson);
+      border: 1px solid var(--burgundy);
+      padding: 4px 10px;
+      background: rgba(69, 0, 0, 0.25);
+    }
+
+    .menu-toggle {
+      display: none;
+      background: none;
+      border: 1px solid var(--crimson);
+      color: var(--white);
+      padding: 6px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    @media (max-width: 960px) {
+      .menu-toggle { display: block; }
+      .nav-links {
+        position: fixed;
+        top: 58px;
+        left: 0;
+        right: 0;
+        background: var(--black);
+        border-bottom: 1px solid var(--crimson);
+        flex-direction: column;
+        padding: 24px;
+        gap: 18px;
+        display: none;
+      }
+      .nav-links.open { display: flex; }
+    }
+
+    /* Hero Section - Asymmetric Editorial */
+    #hero {
+      min-height: 100vh;
+      padding: 110px 6vw 60px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 40px;
+      align-items: center;
+      position: relative;
+      background: radial-gradient(circle at 75% 40%, rgba(139, 0, 0, 0.35), transparent 55%),
+                  linear-gradient(160deg, var(--black) 45%, var(--burgundy) 100%);
+      border-bottom: 1px solid var(--blood);
+    }
+
+    .hero-meta-top {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 0.72rem;
+      letter-spacing: 0.2em;
+      color: var(--crimson);
+      margin-bottom: 20px;
+      text-transform: uppercase;
+    }
+
+    .hero-title {
+      font-family: var(--font-display);
+      font-size: clamp(4.2rem, 11vw, 9.5rem);
+      line-height: 0.88;
+      letter-spacing: -0.03em;
+      color: var(--white);
+      text-transform: uppercase;
+      position: relative;
+    }
+
+    .hero-title .dot { color: var(--crimson); }
+
+    .hero-subtitle {
+      margin-top: 18px;
+      font-size: 0.85rem;
+      letter-spacing: 0.28em;
+      color: var(--crimson);
+      font-weight: 700;
+    }
+
+    .hero-quote {
+      margin-top: 26px;
+      font-family: var(--font-editorial);
+      font-style: italic;
+      font-size: clamp(1.5rem, 2.8vw, 2.2rem);
+      color: var(--white);
+      border-left: 2px solid var(--crimson);
+      padding-left: 18px;
+      max-width: 520px;
+    }
+
+    .hero-actions {
+      margin-top: 38px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .btn-enter {
+      background: var(--blood);
+      color: var(--white);
+      border: 1px solid var(--crimson);
+      padding: 15px 32px;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      text-decoration: none;
+      display: inline-block;
+      transition: all 0.25s ease;
+      box-shadow: 6px 6px 0px var(--burgundy);
+    }
+
+    .btn-enter:hover {
+      background: var(--crimson);
+      transform: translate(-2px, -2px);
+      box-shadow: 8px 8px 0px var(--white);
+    }
+
+    .hero-small-note {
+      font-size: 0.72rem;
+      color: var(--grey);
+      text-transform: lowercase;
+      max-width: 240px;
+    }
+
+    .hero-visual-wrap {
+      position: relative;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .hero-photo-frame {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      aspect-ratio: 3/4;
+      border: 1px solid var(--crimson);
+      background: var(--charcoal);
+      overflow: hidden;
+      transform: rotate(1.5deg);
+      box-shadow: -14px 14px 0px var(--burgundy);
+    }
+
+    .hero-photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: contrast(1.16) saturate(0.8) brightness(0.9);
+      transition: transform 0.6s ease;
+    }
+
+    .hero-photo-frame:hover img {
+      transform: scale(1.04);
+    }
+
+    .hero-photo-frame::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(69, 0, 0, 0.68), rgba(139, 0, 0, 0.22));
+      mix-blend-mode: multiply;
+      pointer-events: none;
+    }
+
+    .tape-label {
+      position: absolute;
+      top: 14px;
+      left: -12px;
+      background: var(--crimson);
+      color: var(--white);
+      font-size: 0.68rem;
+      letter-spacing: 0.15em;
+      padding: 5px 14px;
+      z-index: 2;
+      transform: rotate(-3deg);
+      font-weight: 700;
+    }
+
+    .frame-caption {
+      position: absolute;
+      bottom: 12px;
+      right: 14px;
+      z-index: 2;
+      font-size: 0.7rem;
+      color: var(--white);
+      background: rgba(8, 8, 8, 0.84);
+      padding: 4px 10px;
+      border: 1px solid var(--blood);
+    }
+
+    @media (max-width: 900px) {
+      #hero {
+        grid-template-columns: 1fr;
+        padding-top: 95px;
+      }
+      .hero-visual-wrap { justify-content: center; }
+    }
+
+    /* Section Base */
+    section {
+      padding: 90px 6vw;
+      border-bottom: 1px solid var(--burgundy);
+      position: relative;
+    }
+
+    .section-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 16px;
+      margin-bottom: 48px;
+      border-bottom: 1px dashed var(--blood);
+      padding-bottom: 18px;
+    }
+
+    .section-index {
+      font-size: 0.75rem;
+      color: var(--crimson);
+      letter-spacing: 0.2em;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(2.1rem, 5vw, 3.6rem);
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+      line-height: 1;
+    }
+
+    .section-tag {
+      font-size: 0.75rem;
+      color: var(--grey);
+      text-transform: lowercase;
+    }
+
+    /* 2. THINGS I LOVE - Centered Editorial Feature Card */
+    .love-feature-wrap {
+      max-width: 680px;
+      margin: 0 auto;
+    }
+
+    .love-feature-card {
+      background: var(--burgundy);
+      border: 1px solid var(--crimson);
+      padding: 36px;
+      position: relative;
+      box-shadow: 12px 12px 0px var(--charcoal);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .love-feature-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 14px 14px 0px var(--blood);
+    }
+
+    .profile-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(220, 20, 60, 0.45);
+    }
+
+    .profile-avatar {
+      width: 68px;
+      height: 68px;
+      border: 1px solid var(--crimson);
+      object-fit: cover;
+      filter: contrast(1.15) saturate(0.85);
+      flex-shrink: 0;
+    }
+
+    .profile-badge-info strong {
+      display: block;
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      color: var(--white);
+      letter-spacing: 0.06em;
+    }
+
+    .profile-badge-info span {
+      font-size: 0.72rem;
+      color: var(--white);
+      opacity: 0.85;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+    }
+
+    .scrap-pin {
+      position: absolute;
+      top: -10px;
+      right: 20px;
+      background: var(--crimson);
+      color: var(--white);
+      font-size: 0.68rem;
+      padding: 3px 10px;
+      letter-spacing: 0.12em;
+      font-weight: 700;
+    }
+
+    .love-statement {
+      font-family: var(--font-editorial);
+      font-style: italic;
+      font-size: clamp(2rem, 4.5vw, 3rem);
+      color: var(--white);
+      line-height: 1.2;
+      margin-bottom: 18px;
+    }
+
+    .love-feature-card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .love-feature-card li {
+      font-size: 0.86rem;
+      color: var(--white);
+      padding-left: 16px;
+      position: relative;
+    }
+
+    .love-feature-card li::before {
+      content: "×";
+      position: absolute;
+      left: 0;
+      color: var(--crimson);
+      font-weight: 700;
+    }
+
+    /* 3. MUSIC ARCHIVE */
+    .music-layout {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 36px;
+      align-items: start;
+    }
+
+    .cassette-player {
+      background: var(--charcoal);
+      border: 1px solid var(--crimson);
+      padding: 26px;
+      box-shadow: 10px 10px 0px var(--blood);
+    }
+
+    .now-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.7rem;
+      letter-spacing: 0.16em;
+      color: var(--crimson);
+      margin-bottom: 16px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--crimson);
+      animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .player-track-box {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .vinyl-disc {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: repeating-radial-gradient(#080808, #080808 4px, #1e1e1e 5px, #080808 6px);
+      border: 2px solid var(--crimson);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.3s;
+    }
+
+    .vinyl-disc.spinning {
+      animation: spinVinyl 4s linear infinite;
+    }
+
+    @keyframes spinVinyl {
+      to { transform: rotate(360deg); }
+    }
+
+    .vinyl-center {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--crimson);
+      border: 3px solid var(--black);
+    }
+
+    .track-meta h4 {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      color: var(--white);
+    }
+
+    .track-meta p {
+      font-size: 0.8rem;
+      color: var(--grey);
+    }
+
+    .player-controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .ctrl-btn {
+      background: var(--black);
+      color: var(--white);
+      border: 1px solid var(--blood);
+      padding: 8px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .ctrl-btn:hover, .ctrl-btn.active {
+      background: var(--crimson);
+      border-color: var(--crimson);
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 4px;
+      background: var(--black);
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .progress-fill {
+      width: 34%;
+      height: 100%;
+      background: var(--crimson);
+      transition: width 0.3s linear;
+    }
+
+    .lyric-snippet {
+      margin-top: 22px;
+      padding: 16px;
+      background: rgba(69, 0, 0, 0.3);
+      border-left: 2px solid var(--crimson);
+      font-family: var(--font-editorial);
+      font-style: italic;
+      font-size: 1.25rem;
+    }
+
+    .spotify-wrap {
+      margin-top: 20px;
+      border: 1px solid var(--blood);
+      background: var(--black);
+      padding: 12px;
+    }
+
+    .music-side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .archive-box {
+      background: var(--charcoal);
+      border: 1px solid var(--blood);
+      padding: 24px;
+      box-shadow: 8px 8px 0px var(--burgundy);
+    }
+
+    .archive-box h4 {
+      color: var(--crimson);
+      font-size: 0.82rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      border-bottom: 1px dashed var(--blood);
+      padding-bottom: 8px;
+    }
+
+    .archive-box ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 0.85rem;
+    }
+
+    .archive-box li {
+      padding-left: 14px;
+      position: relative;
+    }
+
+    .archive-box li::before {
+      content: "×";
+      position: absolute;
+      left: 0;
+      color: var(--crimson);
+      font-weight: 700;
+    }
+
+    .music-links-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .music-ext-link {
+      border: 1px solid var(--crimson);
+      background: var(--charcoal);
+      color: var(--white);
+      text-decoration: none;
+      padding: 10px 16px;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      transition: background 0.2s;
+    }
+
+    .music-ext-link:hover {
+      background: var(--blood);
+    }
+
+    @media (max-width: 900px) {
+      .music-layout { grid-template-columns: 1fr; }
+    }
+
+    /* 4. PHOTO GALLERY - 3 Activity Cards */
+      top: -9px;
+      right: 18px;
+      background: var(--crimson);
+      color: var(--white);
+      font-size: 0.65rem;
+      padding: 2px 8px;
+      letter-spacing: 0.1em;
+    }
+
+    .scrap-card h3 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      text-transform: uppercase;
+      color: var(--white);
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--blood);
+      padding-bottom: 8px;
+    }
+
+    .scrap-card ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .scrap-card li {
+      font-size: 0.82rem;
+      color: var(--white);
+      padding-left: 14px;
+      position: relative;
+    }
+
+    .scrap-card li::before {
+      content: "×";
+      position: absolute;
+      left: 0;
+      color: var(--crimson);
+      font-weight: 700;
+    }
+
+    /* 5. MUSIC ARCHIVE */
+    .music-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 36px;
+      align-items: start;
+    }
+
+    .cassette-player {
+      background: var(--charcoal);
+      border: 1px solid var(--crimson);
+      padding: 26px;
+      box-shadow: 10px 10px 0px var(--blood);
+    }
+
+    .now-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.7rem;
+      letter-spacing: 0.16em;
+      color: var(--crimson);
+      margin-bottom: 16px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--crimson);
+      animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .player-track-box {
+      display: flex;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .vinyl-disc {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      background: repeating-radial-gradient(#080808, #080808 4px, #1e1e1e 5px, #080808 6px);
+      border: 2px solid var(--crimson);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.3s;
+    }
+
+    .vinyl-disc.spinning {
+      animation: spinVinyl 4s linear infinite;
+    }
+
+    @keyframes spinVinyl {
+      to { transform: rotate(360deg); }
+    }
+
+    .vinyl-center {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--crimson);
+      border: 3px solid var(--black);
+    }
+
+    .track-meta h4 {
+      font-family: var(--font-display);
+      font-size: 1.25rem;
+      color: var(--white);
+    }
+
+    .track-meta p {
+      font-size: 0.8rem;
+      color: var(--grey);
+    }
+
+    .player-controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .ctrl-btn {
+      background: var(--black);
+      color: var(--white);
+      border: 1px solid var(--blood);
+      padding: 8px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .ctrl-btn:hover, .ctrl-btn.active {
+      background: var(--crimson);
+      border-color: var(--crimson);
+    }
+
+    .progress-wrap {
+      width: 100%;
+      height: 4px;
+      background: var(--black);
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .progress-fill {
+      width: 34%;
+      height: 100%;
+      background: var(--crimson);
+      transition: width 0.3s linear;
+    }
+
+    .lyric-snippet {
+      margin-top: 22px;
+      padding: 16px;
+      background: rgba(69, 0, 0, 0.3);
+      border-left: 2px solid var(--crimson);
+      font-family: var(--font-editorial);
+      font-style: italic;
+      font-size: 1.25rem;
+    }
+
+    .spotify-wrap {
+      margin-top: 20px;
+      border: 1px solid var(--blood);
+      background: var(--black);
+      padding: 10px;
+    }
+
+    .music-archive-lists {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    .archive-box {
+      background: var(--charcoal);
+      border: 1px solid #262626;
+      padding: 20px;
+    }
+
+    .archive-box h4 {
+      color: var(--crimson);
+      font-size: 0.78rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .archive-box ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.82rem;
+    }
+
+    .music-links-row {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .music-ext-link {
+      border: 1px solid var(--crimson);
+      color: var(--white);
+      text-decoration: none;
+      padding: 8px 16px;
+      font-size: 0.75rem;
+      letter-spacing: 0.12em;
+      transition: background 0.2s;
+    }
+
+    .music-ext-link:hover {
+      background: var(--blood);
+    }
+
+    @media (max-width: 900px) {
+      .music-layout { grid-template-columns: 1fr; }
+      .music-archive-lists { grid-template-columns: 1fr; }
+    }
+
+    /* 6. PHOTO GALLERY - 3 Activity Cards */
+    .masonry-gallery {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+    }
+
+    @media (max-width: 860px) {
+      .masonry-gallery {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .gallery-item {
+      background: var(--charcoal);
+      border: 1px solid var(--blood);
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .gallery-item:hover {
+      border-color: var(--crimson);
+      transform: translateY(-3px);
+    }
+
+    .gallery-img-wrap {
+      position: relative;
+      overflow: hidden;
+      aspect-ratio: 4/5;
+    }
+
+    .gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      filter: contrast(1.15) saturate(0.75);
+      transition: transform 0.5s ease, filter 0.4s ease;
+    }
+
+    .gallery-item:hover img {
+      transform: scale(1.05);
+      filter: contrast(1.22) saturate(0.95);
+    }
+
+    .gallery-img-wrap::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: rgba(139, 0, 0, 0.28);
+      mix-blend-mode: multiply;
+      pointer-events: none;
+    }
+
+    .gallery-caption {
+      padding: 12px 14px;
+      font-size: 0.78rem;
+      color: var(--white);
+      border-top: 1px solid var(--burgundy);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .gallery-caption span.tag {
+      color: var(--crimson);
+      font-size: 0.68rem;
+    }
+
+    /* Lightbox */
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 8, 8, 0.95);
+      z-index: 9500;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    #lightbox.open { display: flex; }
+
+    .lightbox-inner {
+      max-width: 780px;
+      width: 100%;
+      border: 1px solid var(--crimson);
+      background: var(--charcoal);
+      padding: 16px;
+      position: relative;
+    }
+
+    .lightbox-inner img {
+      width: 100%;
+      max-height: 72vh;
+      object-fit: contain;
+      display: block;
+      background: var(--black);
+    }
+
+    .lightbox-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 14px;
+      font-size: 0.85rem;
+    }
+
+    .lightbox-close {
+      background: var(--crimson);
+      color: var(--white);
+      border: none;
+      padding: 6px 14px;
+      font-family: var(--font-mono);
+      cursor: pointer;
+    }
+
+    /* 7. TELEGRAM CORNER - Single Account */
+    .tg-single-wrap {
+      max-width: 540px;
+      margin: 0 auto;
+    }
+
+    .tg-card {
+      background: var(--charcoal);
+      border: 1px solid var(--crimson);
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      box-shadow: 10px 10px 0px var(--burgundy);
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .tg-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 12px 12px 0px var(--blood);
+    }
+
+    .tg-role {
+      font-size: 0.72rem;
+      letter-spacing: 0.2em;
+      color: var(--crimson);
+      text-transform: uppercase;
+    }
+
+    .tg-user {
+      font-family: var(--font-display);
+      font-size: clamp(1.6rem, 4vw, 2.2rem);
+      color: var(--white);
+      margin: 6px 0 10px;
+      word-break: break-all;
+    }
+
+    .tg-desc {
+      font-size: 0.84rem;
+      color: var(--grey);
+      line-height: 1.65;
+    }
+
+    .tg-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 6px;
+    }
+
+    .btn-tg, .btn-copy {
+      flex: 1;
+      text-align: center;
+      padding: 12px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.2s;
+    }
+
+    .btn-tg {
+      background: var(--blood);
+      color: var(--white);
+      border: 1px solid var(--crimson);
+      font-weight: 700;
+    }
+
+    .btn-tg:hover { background: var(--crimson); }
+
+    .btn-copy {
+      background: var(--black);
+      color: var(--white);
+      border: 1px solid #333;
+    }
+
+    .btn-copy:hover { border-color: var(--crimson); color: var(--crimson); }
+
+    .disclaimer-box {
+      margin-top: 42px;
+      padding: 20px 24px;
+      border: 1px dashed var(--crimson);
+      background: rgba(69, 0, 0, 0.25);
+      font-size: 0.78rem;
+      color: var(--white);
+    }
+
+    .disclaimer-box strong { color: var(--crimson); }
+
+    /* Footer & Back to Top */
+    footer {
+      padding: 42px 6vw;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      font-size: 0.76rem;
+      color: var(--grey);
+      background: var(--black);
+    }
+
+    #back-to-top {
+      background: var(--blood);
+      color: var(--white);
+      border: 1px solid var(--crimson);
+      padding: 10px 18px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      cursor: pointer;
+      letter-spacing: 0.14em;
+    }
+
+    #back-to-top:hover { background: var(--crimson); }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--crimson);
+      color: var(--white);
+      padding: 12px 20px;
+      font-size: 0.78rem;
+      letter-spacing: 0.1em;
+      z-index: 9800;
+      opacity: 0;
+      transform: translateY(15px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+      border: 1px solid var(--white);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Full-Width Widescreen Visual Video Banner */
+    #visual-banner {
+      padding: 64px 6vw;
+      background: linear-gradient(180deg, var(--black) 0%, rgba(69, 0, 0, 0.25) 50%, var(--black) 100%);
+      border-bottom: 1px solid var(--blood);
+    }
+
+    .banner-frame-outer {
+      border: 1px solid var(--crimson);
+      background: var(--charcoal);
+      padding: 16px;
+      box-shadow: 12px 12px 0px var(--burgundy);
+      position: relative;
+    }
+
+    .banner-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px dashed var(--blood);
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      color: var(--crimson);
+      text-transform: uppercase;
+    }
+
+    .banner-video-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: var(--black);
+      border: 1px solid var(--blood);
+      overflow: hidden;
+    }
+
+    .banner-video-wrap video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border: 0;
+      z-index: 1;
+      filter: contrast(1.08) saturate(0.92);
+    }
+
+    .banner-corner-link {
+      position: absolute;
+      bottom: 44px;
+      right: 12px;
+      z-index: 3;
+      background: rgba(8, 8, 8, 0.78);
+      color: var(--white);
+      border: 1px solid var(--crimson);
+      padding: 4px 10px;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      letter-spacing: 0.14em;
+      text-decoration: none;
+      text-transform: uppercase;
+      opacity: 0.85;
+      transition: opacity 0.2s, background 0.2s;
+    }
+
+    .banner-corner-link:hover {
+      opacity: 1;
+      background: var(--blood);
+    }
+
+    .banner-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      box-shadow: inset 0 0 70px rgba(69, 0, 0, 0.72);
+      border: 1px solid rgba(220, 20, 60, 0.25);
+      z-index: 2;
+    }
+
+    .banner-bottom-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-top: 14px;
+      font-size: 0.76rem;
+      color: var(--grey);
+    }
+
+    .banner-controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .btn-banner-ctrl {
+      display: inline-block;
+      background: var(--blood);
+      color: var(--white);
+      border: 1px solid var(--crimson);
+      padding: 8px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .btn-banner-ctrl:hover,
+    .btn-banner-ctrl.active {
+      background: var(--crimson);
+      transform: translateY(-1px);
+    }
+
+    .confess-box {
+      margin-top: 26px;
+      background: var(--charcoal);
+      border: 1px solid var(--blood);
+      padding: 24px;
+      box-shadow: 8px 8px 0px var(--burgundy);
+    }
+
+    .confess-box h3 {
+      font-family: var(--font-display);
+      font-size: 1.05rem;
+      text-transform: uppercase;
+      color: var(--white);
+      margin-bottom: 6px;
+    }
+
+    .confess-box p {
+      font-size: 0.76rem;
+      color: var(--grey);
+      margin-bottom: 14px;
+    }
+
+    .confess-textarea {
+      width: 100%;
+      min-height: 86px;
+      background: var(--black);
+      border: 1px solid var(--blood);
+      color: var(--white);
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      padding: 12px;
+      resize: vertical;
+      margin-bottom: 12px;
+      outline: none;
+    }
+
+    .confess-textarea:focus {
+      border-color: var(--crimson);
+    }
+  </style>
+</head>
+<body>
+  <!-- Atmospheric Overlays -->
+  <div class="grain-overlay"></div>
+  <div class="scanlines"></div>
+
+  <!-- Custom Cursor -->
+  <div id="custom-cursor"></div>
+  <div id="cursor-ring"></div>
+
+  <!-- Short Loading Screen -->
+  <div id="loader">
+    <div class="loader-title">RIVEN.</div>
+    <div style="font-size:0.72rem; letter-spacing:0.22em; color:#858585;">ENTERING THE RED ROOM...</div>
+    <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+  </div>
+
+  <!-- Navigation -->
+  <nav>
+    <a href="#hero" class="nav-brand">RIVEN<span>.</span></a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">MENU</button>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#visual-banner">01. Reel</a></li>
+      <li><a href="#things-i-love">02. Things I Love</a></li>
+      <li><a href="#music">03. Headphones</a></li>
+      <li><a href="#gallery">04. Fragments</a></li>
+      <li><a href="#telegram">05. Telegram</a></li>
+    </ul>
+    <div class="nav-clock" id="liveClock">00:00:00</div>
+  </nav>
+
+  <!-- 2. HOMEPAGE / HERO SECTION -->
+  <header id="hero">
+    <div class="hero-content">
+      <div class="hero-meta-top">
+        <span>EST. 2026</span>
+        <span>//</span>
+        <span>PERSONAL ARCHIVE</span>
+        <span>//</span>
+        <span>RED ONLY</span>
+      </div>
+
+      <h1 class="hero-title">RIVEN<span class="dot">.</span></h1>
+      <div class="hero-subtitle">THE RED ROOM — PERSONAL ARCHIVE</div>
+
+      <blockquote class="hero-quote">
+        "too much feeling, not enough words."
+      </blockquote>
+
+      <div class="hero-actions">
+        <a href="#visual-banner" class="btn-enter" id="enterBtn">ENTER MY WORLD</a>
+        <p class="hero-small-note">
+          collected noise, midnight confessions, and analog static from a room painted entirely in crimson.
+        </p>
+      </div>
+    </div>
+
+    <div class="hero-visual-wrap">
+      <div class="hero-photo-frame">
+        <span class="tape-label">FIG 01. VISUAL MUSE</span>
+        <img src="https://i.pinimg.com/736x/23/43/7d/23437dbe3fb1a41bd1ee21d51e833960.jpg" alt="Riven Visual Muse">
+        <span class="frame-caption">35MM // RED FILTER</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 01. FULL-WIDTH WIDESCREEN VISUAL TRANSMISSION BANNER -->
+  <section id="visual-banner" aria-label="Visual Transmission Video Banner">
+    <div class="section-header" style="margin-bottom: 28px;">
+      <div>
+        <span class="section-index">SECTION 01 // 16:9 REEL</span>
+        <h2 class="section-title">WE FELL IN LOVE IN OCTOBER.</h2>
+      </div>
+      <span class="section-tag">widescreen analog visual &amp; direct mp4 archive</span>
+    </div>
+
+    <div class="banner-frame-outer">
+      <div class="banner-top-bar">
+        <span>● LOCAL REEL // 01 — VISUAL TRANSMISSION</span>
+        <span>ASPECT 16:9 // CRIMSON GRADE</span>
+      </div>
+
+      <div class="banner-video-wrap">
+        <div class="banner-vignette"></div>
+        <video
+          id="rivenReelVideo"
+          src="girl.mp4"
+          poster="https://i.pinimg.com/736x/23/43/7d/23437dbe3fb1a41bd1ee21d51e833960.jpg"
+          autoplay
+          controls
+          playsinline
+          loop
+          preload="auto">
+          <source src="girl.mp4" type="video/mp4">
+          Your browser does not support the HTML5 video tag.
+        </video>
+        <a href="girl.mp4" target="_blank" rel="noopener" class="banner-corner-link">DIRECT MP4 ↗</a>
+      </div>
+
+      <div class="banner-bottom-bar">
+        <span>"smoking cigarettes on the roof, you look so pretty and i love this view..."</span>
+        <div class="banner-controls">
+          <button type="button" class="btn-banner-ctrl" id="bannerPlayBtn">PLAY</button>
+          <button type="button" class="btn-banner-ctrl" id="bannerMuteBtn">MUTE</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02. THINGS I LOVE -->
+  <section id="things-i-love">
+    <div class="section-header">
+      <div>
+        <span class="section-index">SECTION 02 // SCRAPBOOK</span>
+        <h2 class="section-title">THINGS I LOVE.</h2>
+      </div>
+      <span class="section-tag">the only note left pinned on the wall</span>
+    </div>
+
+    <div class="love-feature-wrap">
+      <div class="love-feature-card">
+        <span class="scrap-pin">NOTE 01</span>
+        <div class="profile-badge-row">
+          <img class="profile-avatar" src="https://i.pinimg.com/736x/23/43/7d/23437dbe3fb1a41bd1ee21d51e833960.jpg" alt="Riven Ulven Avatar">
+          <div class="profile-badge-info">
+            <strong>RIVEN ULVEN</strong>
+            <span>THE RED ROOM // ARCHIVE</span>
+          </div>
+        </div>
+
+        <div class="love-statement">"red, and you."</div>
+
+        <ul>
+          <li>smoking</li>
+          <li>red neon reflections at 2 AM</li>
+          <li>the sound of your voice over static</li>
+          <li>writing songs about you on torn receipts</li>
+          <li>anything bathed in crimson</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03. MUSIC ARCHIVE -->
+  <section id="music">
+    <div class="section-header">
+      <div>
+        <span class="section-index">SECTION 03 // AUDIO LOG</span>
+        <h2 class="section-title">MY HEADPHONES.</h2>
+      </div>
+      <span class="section-tag">no autoplay — press play when you're ready</span>
+    </div>
+
+    <div class="music-layout">
+      <div class="cassette-player">
+        <div class="now-badge">
+          <span class="pulse-dot"></span>
+          <span>CURRENTLY LISTENING // MANUAL DECK</span>
+        </div>
+
+        <div class="player-track-box">
+          <div class="vinyl-disc" id="vinylDisc">
+            <div class="vinyl-center"></div>
+          </div>
+          <div class="track-meta">
+            <h4 id="trackTitle">we fell in love in october</h4>
+            <p id="trackArtist">girl in red — chapter 1</p>
+            <p id="trackTime" style="color:var(--crimson); font-size:0.72rem; margin-top:4px;">01:14 / 03:04</p>
+          </div>
+        </div>
+
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+
+        <div class="player-controls">
+          <button class="ctrl-btn" id="prevTrackBtn">PREV</button>
+          <button class="ctrl-btn" id="playPauseBtn">PLAY / SPIN</button>
+          <button class="ctrl-btn" id="nextTrackBtn">NEXT</button>
+        </div>
+
+        <div class="lyric-snippet" id="lyricDisplay">
+          "you will be my girl, my girl, my girl..."
+        </div>
+
+        <!-- Spotify Embed (Featured Track + Full Playlist, No Autoplay) -->
+        <div class="spotify-wrap">
+          <div style="font-size:0.68rem; color:var(--crimson); letter-spacing:0.14em; margin-bottom:8px;">FEATURED TRACK // WE FELL IN LOVE IN OCTOBER</div>
+          <iframe style="border-radius:4px; margin-bottom:12px;" src="https://open.spotify.com/embed/track/1BYZxKSf0aTxp8ZFoeyM3d?utm_source=generator&theme=0" width="100%" height="152" frameBorder="0" allowfullscreen="" allow="clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="we fell in love in october — Spotify"></iframe>
+          <div style="font-size:0.68rem; color:var(--grey); letter-spacing:0.14em; margin-bottom:8px;">FULL ARCHIVE // SPOTIFY PLAYLIST</div>
+          <iframe style="border-radius:4px" src="https://open.spotify.com/embed/playlist/2Y6hCtM3QUqN5EOIXOMxGQ?utm_source=generator&theme=0" width="100%" height="152" frameBorder="0" allowfullscreen="" allow="clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy" title="Riven Spotify Archive"></iframe>
+        </div>
+      </div>
+
+      <div class="music-side-stack">
+        <div class="archive-box">
+          <h4>Favorite Songs</h4>
+          <ul>
+            <li>we fell in love in october</li>
+            <li>bad idea!</li>
+            <li>serotonin</li>
+            <li>midnight love</li>
+            <li>i wanna be your girlfriend</li>
+            <li>rue</li>
+          </ul>
+        </div>
+
+        <div class="music-links-row">
+          <a href="https://open.spotify.com/track/1BYZxKSf0aTxp8ZFoeyM3d" target="_blank" rel="noopener" class="music-ext-link">PLAY TRACK ON SPOTIFY ↗</a>
+          <a href="https://open.spotify.com/playlist/2Y6hCtM3QUqN5EOIXOMxGQ" target="_blank" rel="noopener" class="music-ext-link">OPEN SPOTIFY PLAYLIST ↗</a>
+          <a href="#visual-banner" class="music-ext-link">WATCH VISUAL REEL ↑</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04. PHOTO GALLERY (3 Activity Photos) -->
+  <section id="gallery">
+    <div class="section-header">
+      <div>
+        <span class="section-index">SECTION 04 // VISUAL ROLL</span>
+        <h2 class="section-title">FRAGMENTS OF ME.</h2>
+      </div>
+      <span class="section-tag">click any frame to inspect</span>
+    </div>
+
+    <div class="masonry-gallery" id="galleryGrid">
+      <div class="gallery-item" data-full="https://i.pinimg.com/736x/8d/fc/d2/8dfcd236ac2d2cf06605e35ce3639414.jpg" data-caption="01 // late night rehearsals &amp; distorted chords">
+        <div class="gallery-img-wrap">
+          <img src="https://i.pinimg.com/736x/8d/fc/d2/8dfcd236ac2d2cf06605e35ce3639414.jpg" alt="Late night rehearsals and distorted chords">
+        </div>
+        <div class="gallery-caption">
+          <span>late night rehearsals &amp; distorted chords</span>
+          <span class="tag">REHEARSAL</span>
+        </div>
+      </div>
+
+      <div class="gallery-item" data-full="https://i.pinimg.com/1200x/a1/2e/aa/a12eaa50f0f1f049ee6a668690b1cda7.jpg" data-caption="02 // backstage static before the set">
+        <div class="gallery-img-wrap">
+          <img src="https://i.pinimg.com/1200x/a1/2e/aa/a12eaa50f0f1f049ee6a668690b1cda7.jpg" alt="Backstage static before the set">
+        </div>
+        <div class="gallery-caption">
+          <span>backstage static before the set</span>
+          <span class="tag">BACKSTAGE</span>
+        </div>
+      </div>
+
+      <div class="gallery-item" data-full="https://i.pinimg.com/736x/17/96/c2/1796c2a8613c64ba8c673ee7ec58c1cb.jpg" data-caption="03 // crimson lights &amp; midnight soundcheck">
+        <div class="gallery-img-wrap">
+          <img src="https://i.pinimg.com/736x/17/96/c2/1796c2a8613c64ba8c673ee7ec58c1cb.jpg" alt="Crimson lights and midnight soundcheck">
+        </div>
+        <div class="gallery-caption">
+          <span>crimson lights &amp; midnight soundcheck</span>
+          <span class="tag">LIVE GIG</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Lightbox Modal -->
+  <div id="lightbox">
+    <div class="lightbox-inner">
+      <img id="lightboxImg" src="" alt="Expanded frame">
+      <div class="lightbox-footer">
+        <span id="lightboxCaption"></span>
+        <button class="lightbox-close" id="lightboxClose">CLOSE [ESC]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 05. TELEGRAM CORNER (Single Account: @girlinrehd) -->
+  <section id="telegram">
+    <div class="section-header">
+      <div>
+        <span class="section-index">SECTION 05 // TRANSMISSION</span>
+        <h2 class="section-title">FIND ME ELSEWHERE.</h2>
+      </div>
+      <span class="section-tag">direct telegram frequency</span>
+    </div>
+
+    <div class="tg-single-wrap">
+      <div class="tg-card">
+        <div>
+          <span class="tg-role">DIRECT TRANSMISSION // TELEGRAM</span>
+          <div class="tg-user">@girlinrehd</div>
+          <p class="tg-desc">
+            Primary roleplay account. Open for slow-burn storylines, music talks, and late-night conversations inside the red room.
+          </p>
+        </div>
+        <div class="tg-actions">
+          <a href="https://t.me/girlinrehd" target="_blank" rel="noopener" class="btn-tg">OPEN TELEGRAM ↗</a>
+          <button class="btn-copy" data-copy="@girlinrehd">COPY USERNAME</button>
+        </div>
+      </div>
+
+      <div class="confess-box">
+        <h3>LEAVE A NOTE FOR RIVEN</h3>
+        <p>Write a plot idea, song request, or anonymous confession—then copy or send straight to @girlinrehd.</p>
+        <textarea class="confess-textarea" id="confessInput" placeholder="type your message for riven here..."></textarea>
+        <div class="tg-actions">
+          <button class="btn-tg" id="sendConfessTgBtn">SEND VIA TG ↗</button>
+          <button class="btn-copy" id="copyConfessBtn">COPY NOTE</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="disclaimer-box">
+      <strong>DISCLAIMER:</strong> Riven Ulven is a fictional Telegram Roleplay character created solely for creative writing and storytelling purposes. Marie Ulven (girl in red) is used strictly as a visual muse and aesthetic inspiration. This website is not affiliated with, endorsed by, or connected to the official Marie Ulven / girl in red.
+    </div>
+  </section>
+
+  <footer>
+    <div>RIVEN — THE RED ROOM © 2026 // PERSONAL ARCHIVE.</div>
+    <button id="back-to-top">BACK TO TOP ↑</button>
+  </footer>
+
+  <div id="toast">COPIED TO CLIPBOARD</div>
+
+  <script>
+    // 1. Loading Screen
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        document.getElementById('loader').classList.add('hidden');
+      }, 950);
+    });
+
+    // 2. Custom Cursor (Desktop)
+    const cursor = document.getElementById('custom-cursor');
+    const ring = document.getElementById('cursor-ring');
+    document.addEventListener('mousemove', (e) => {
+      cursor.style.left = e.clientX + 'px';
+      cursor.style.top = e.clientY + 'px';
+      ring.style.left = e.clientX + 'px';
+      ring.style.top = e.clientY + 'px';
+    });
+
+    document.querySelectorAll('a, button, .gallery-item, .love-feature-card').forEach(el => {
+      el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
+      el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
+    });
+
+    // 3. Dynamic Live Clock
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('liveClock').textContent = now.toTimeString().split(' ')[0];
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // 4. Mobile Navigation Toggle
+    const menuToggle = document.getElementById('menuToggle');
+    const navLinks = document.getElementById('navLinks');
+    menuToggle.addEventListener('click', () => {
+      navLinks.classList.toggle('open');
+    });
+    navLinks.querySelectorAll('a').forEach(link => {
+      link.addEventListener('click', () => navLinks.classList.remove('open'));
+    });
+
+    // 5. Interactive Mini Music Deck (Visual / No Autoplay)
+    const tracks = [
+      {
+        title: "we fell in love in october",
+        artist: "girl in red — chapter 1",
+        duration: "03:04",
+        lyric: '"you will be my girl, my girl, my girl..."'
+      },
+      {
+        title: "bad idea!",
+        artist: "girl in red — beginnings",
+        duration: "03:32",
+        lyric: '"it was a bad idea calling you up, was such a bad idea..."'
+      },
+      {
+        title: "midnight love",
+        artist: "girl in red — if i could make it go quiet",
+        duration: "03:13",
+        lyric: '"i can\'t be your midnight love when your silver is my gold."'
+      },
+      {
+        title: "serotonin",
+        artist: "girl in red — if i could make it go quiet",
+        duration: "03:02",
+        lyric: '"i\'m running low on serotonin, chemical imbalance got me twisting things."'
+      }
+    ];
+
+    let currentTrack = 0;
+    let isSpinning = false;
+    let progressVal = 34;
+    let progressTimer = null;
+
+    const vinylDisc = document.getElementById('vinylDisc');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const trackTitle = document.getElementById('trackTitle');
+    const trackArtist = document.getElementById('trackArtist');
+    const trackTime = document.getElementById('trackTime');
+    const lyricDisplay = document.getElementById('lyricDisplay');
+    const progressFill = document.getElementById('progressFill');
+
+    function renderTrack() {
+      const t = tracks[currentTrack];
+      trackTitle.textContent = t.title;
+      trackArtist.textContent = t.artist;
+      trackTime.textContent = `01:02 / ${t.duration}`;
+      lyricDisplay.textContent = t.lyric;
+    }
+
+    playPauseBtn.addEventListener('click', () => {
+      isSpinning = !isSpinning;
+      vinylDisc.classList.toggle('spinning', isSpinning);
+      playPauseBtn.classList.toggle('active', isSpinning);
+      playPauseBtn.textContent = isSpinning ? 'PAUSE DECK' : 'PLAY / SPIN';
+
+      if (isSpinning) {
+        progressTimer = setInterval(() => {
+          progressVal = progressVal >= 100 ? 0 : progressVal + 1;
+          progressFill.style.width = progressVal + '%';
+        }, 500);
+      } else {
+        clearInterval(progressTimer);
+      }
+    });
+
+    document.getElementById('nextTrackBtn').addEventListener('click', () => {
+      currentTrack = (currentTrack + 1) % tracks.length;
+      progressVal = 15;
+      progressFill.style.width = progressVal + '%';
+      renderTrack();
+    });
+
+    document.getElementById('prevTrackBtn').addEventListener('click', () => {
+      currentTrack = (currentTrack - 1 + tracks.length) % tracks.length;
+      progressVal = 15;
+      progressFill.style.width = progressVal + '%';
+      renderTrack();
+    });
+
+    document.getElementById('progressWrap').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      progressVal = Math.round(((e.clientX - rect.left) / rect.width) * 100);
+      progressFill.style.width = progressVal + '%';
+    });
+
+    // 6. Image Lightbox
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImg = document.getElementById('lightboxImg');
+    const lightboxCaption = document.getElementById('lightboxCaption');
+
+    document.querySelectorAll('.gallery-item').forEach(item => {
+      item.addEventListener('click', () => {
+        lightboxImg.src = item.dataset.full;
+        lightboxCaption.textContent = item.dataset.caption;
+        lightbox.classList.add('open');
+      });
+    });
+
+    function closeLightbox() {
+      lightbox.classList.remove('open');
+    }
+
+    document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) closeLightbox();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeLightbox();
+    });
+
+    // 7. Copy Username + Toast
+    const toast = document.getElementById('toast');
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    document.querySelectorAll('.btn-copy').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const text = btn.dataset.copy;
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(`COPIED ${text}`);
+        } catch {
+          const temp = document.createElement('input');
+          temp.value = text;
+          document.body.appendChild(temp);
+          temp.select();
+          document.execCommand('copy');
+          document.body.removeChild(temp);
+          showToast(`COPIED ${text}`);
+        }
+      });
+    });
+
+    // 8. Back to Top
+    document.getElementById('back-to-top').addEventListener('click', () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
+    // 9. Seamless Autoplay & Auto-Unmute for Local girl.mp4
+    const bannerVideo = document.getElementById('rivenReelVideo');
+    const bannerPlayBtn = document.getElementById('bannerPlayBtn');
+    const bannerMuteBtn = document.getElementById('bannerMuteBtn');
+    const enterBtn = document.getElementById('enterBtn');
+
+    function syncBannerControls() {
+      if (!bannerVideo) return;
+      bannerPlayBtn.textContent = bannerVideo.paused ? 'PLAY' : 'PAUSE';
+      bannerPlayBtn.classList.toggle('active', !bannerVideo.paused);
+      bannerMuteBtn.textContent = bannerVideo.muted ? 'UNMUTE' : 'MUTE';
+      bannerMuteBtn.classList.toggle('active', !bannerVideo.muted);
+    }
+
+    function playUnmutedVideo() {
+      if (!bannerVideo) return;
+      bannerVideo.muted = false;
+      bannerVideo.volume = 1.0;
+      const playPromise = bannerVideo.play();
+      if (playPromise !== undefined) {
+        playPromise.then(() => {
+          syncBannerControls();
+        }).catch(() => {
+          // Browser autoplay policy blocked unmuted playback until user gesture
+          syncBannerControls();
+        });
+      } else {
+        syncBannerControls();
+      }
+    }
+
+    function handleFirstGestureUnmute() {
+      playUnmutedVideo();
+      if (bannerVideo && !bannerVideo.muted && !bannerVideo.paused) {
+        ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(evt => {
+          document.removeEventListener(evt, handleFirstGestureUnmute);
+        });
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', playUnmutedVideo);
+    window.addEventListener('load', playUnmutedVideo);
+
+    ['pointerdown', 'keydown', 'touchstart', 'wheel'].forEach(evt => {
+      document.addEventListener(evt, handleFirstGestureUnmute, { passive: true });
+    });
+
+    if (bannerVideo && bannerPlayBtn && bannerMuteBtn) {
+      bannerPlayBtn.addEventListener('click', () => {
+        if (bannerVideo.paused) {
+          playUnmutedVideo();
+        } else {
+          bannerVideo.pause();
+          syncBannerControls();
+        }
+      });
+
+      bannerMuteBtn.addEventListener('click', () => {
+        bannerVideo.muted = !bannerVideo.muted;
+        if (!bannerVideo.muted) {
+          bannerVideo.volume = 1.0;
+          if (bannerVideo.paused) {
+            bannerVideo.play().catch(() => {});
+          }
+        }
+        syncBannerControls();
+      });
+
+      bannerVideo.addEventListener('play', syncBannerControls);
+      bannerVideo.addEventListener('pause', syncBannerControls);
+      bannerVideo.addEventListener('volumechange', syncBannerControls);
+      syncBannerControls();
+    }
+
+    if (enterBtn && bannerVideo) {
+      enterBtn.addEventListener('click', () => {
+        playUnmutedVideo();
+      });
+    }
+
+    // 10. Leave a Note / Confession Box
+    const confessInput = document.getElementById('confessInput');
+    document.getElementById('copyConfessBtn').addEventListener('click', () => {
+      const msg = confessInput.value.trim();
+      if (!msg) {
+        showToast('WRITE A NOTE FIRST');
+        return;
+      }
+      const temp = document.createElement('textarea');
+      temp.value = msg;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('NOTE COPIED FOR @girlinrehd');
+    });
+
+    document.getElementById('sendConfessTgBtn').addEventListener('click', () => {
+      const msg = confessInput.value.trim();
+      const url = msg
+        ? `https://t.me/girlinrehd?text=${encodeURIComponent(msg)}`
+        : 'https://t.me/girlinrehd';
+      window.open(url, '_blank', 'noopener');
+    });
+  </script>
+</body>
+</html>
